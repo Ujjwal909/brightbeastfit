@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BRIGHTBEASTFIT | Strength, Indian Nutrition & Form Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header>
+    <div class="container nav-wrap">
+      <a href="#" class="logo">BRIGHT<span>BEAST</span>FIT</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu">☰</button>
+      <nav id="mainNav">
+        <a href="#calculator">BMI & Macros</a>
+        <a href="#diet">Indian Diet</a>
+        <a href="#exercises">Exercise Lab</a>
+        <a href="#membership">Plans</a>
+        <a href="#calculator" class="btn btn-primary nav-cta">Calculate Now</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-tag">● Strength • Indian Macros • Form Cues</div>
+        <h1>NO FLUFF.<br>JUST <span class="accent">IRON</span> & REAL FOOD.</h1>
+        <p>Calculate your exact daily protein and calorie targets, generate a practical Indian meal plan with ghar ka khana, and master heavy compound lifts without ego-lifting injuries.</p>
+        <div class="hero-btns">
+          <a href="#calculator" class="btn btn-primary">Calculate BMI & Macros</a>
+          <a href="#exercises" class="btn btn-outline">Explore Exercise Lab</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat">
+            <strong>14+</strong>
+            <span>Compound & Isolation Guides</span>
+          </div>
+          <div class="stat">
+            <strong>100%</strong>
+            <span>Indian Macro Accuracy</span>
+          </div>
+          <div class="stat">
+            <strong>0</strong>
+            <span>Fake Supplement Hype</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80" alt="Athlete training with barbell in dark gym">
+        <div class="floating-badge">
+          <small>Sample Daily Target (Muscle Gain)</small>
+          <strong>2,450 kcal • 155g Protein</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. BMI & MACRO CALCULATOR -->
+  <section id="calculator">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">01 // Precision Metrics</span>
+        <h2>BMI & DAILY MACRO CALCULATOR</h2>
+        <p>Built on the Mifflin-St Jeor equation. Enter your stats to lock in your exact calorie ceiling and protein requirement.</p>
+      </div>
+
+      <div class="calc-grid">
+        <form class="card" id="macroForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="gender">Gender</label>
+              <select id="gender">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="age">Age (Years)</label>
+              <input type="number" id="age" min="14" max="80" value="23" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="height">Height (cm)</label>
+              <input type="number" id="height" min="120" max="230" value="168" required />
+            </div>
+            <div class="form-group">
+              <label for="weight">Weight (kg)</label>
+              <input type="number" id="weight" min="35" max="200" value="75" step="0.5" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="activity">Training & Daily Activity</label>
+            <select id="activity">
+              <option value="1.2">Sedentary (Desk job, minimal workouts)</option>
+              <option value="1.375">Lightly Active (Gym 2–3 days/week)</option>
+              <option value="1.55" selected>Moderately Active (Gym 4–5 days/week + 8k steps)</option>
+              <option value="1.725">Very Active (Heavy lifting + cardio/swimming 6 days)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="goal">Primary Fitness Goal</label>
+            <select id="goal">
+              <option value="cut">Fat Loss (Cutting — -450 kcal deficit)</option>
+              <option value="maintain">Body Recomp / Maintenance</option>
+              <option value="bulk" selected>Lean Muscle Gain (Bulking — +350 kcal surplus)</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">Calculate My Numbers</button>
+        </form>
+
+        <div class="card results-box">
+          <div class="bmi-header">
+            <div>
+              <span class="sub-label">Your Body Mass Index</span>
+              <div class="bmi-score" id="bmiVal">26.6</div>
+            </div>
+            <span class="bmi-badge" id="bmiCat">Overweight / Muscular</span>
+          </div>
+
+          <div class="kcal-banner">
+            <div>
+              <span>Daily Calorie Target</span>
+              <strong id="targetKcal">2,780 kcal</strong>
+            </div>
+            <div class="bmr-right">
+              <span>Maintenance TDEE</span>
+              <strong id="tdeeVal">2,430 kcal</strong>
+            </div>
+          </div>
+
+          <div class="macros-grid">
+            <div class="macro-item">
+              <small>Protein</small>
+              <strong id="protVal">150g</strong>
+              <span id="protPct">22% • 2g/kg</span>
+            </div>
+            <div class="macro-item">
+              <small>Carbs</small>
+              <strong id="carbVal">365g</strong>
+              <span id="carbPct">52% • Energy</span>
+            </div>
+            <div class="macro-item">
+              <small>Healthy Fats</small>
+              <strong id="fatVal">80g</strong>
+              <span id="fatPct">26% • Hormones</span>
+            </div>
+          </div>
+
+          <p class="calc-note" id="goalAdvice">
+            Surplus locked in for lean hypertrophy. Prioritize 35–40g protein in your post-workout meal and track morning weight weekly.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. INDIAN DIET PLAN GENERATOR -->
+  <section id="diet">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">02 // Indian Kitchen Macros</span>
+        <h2>DYNAMIC INDIAN DIET PLANNER</h2>
+        <p>Practical, budget-friendly meals built around everyday Indian staples—soya chunks, paneer, whole eggs, chicken breast, dal, roti, and dahi.</p>
+      </div>
+
+      <div class="filter-bar">
+        <div class="pill-group" id="dietPrefGroup">
+          <button class="pill active" data-pref="veg">Pure Vegetarian</button>
+          <button class="pill" data-pref="egg">Eggetarian</button>
+          <button class="pill" data-pref="nonveg">Non-Vegetarian</button>
+        </div>
+
+        <div class="pill-group" id="dietGoalGroup">
+          <button class="pill active" data-dgoal="cut">Fat Loss (Cutting)</button>
+          <button class="pill" data-dgoal="bulk">Muscle Gain (Bulking)</button>
+        </div>
+      </div>
+
+      <div class="diet-summary">
+        <span id="dietTitle">Pure Vegetarian • Fat Loss Protocol</span>
+        <strong id="dietTotals">~1,850 kcal | 122g Protein | 195g Carbs | 54g Fats</strong>
+      </div>
+
+      <div class="meals-grid" id="mealsContainer"></div>
+    </div>
+  </section>
+
+  <!-- 3. EXERCISE & FORM LIBRARY -->
+  <section id="exercises">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">03 // Biomechanics & Execution</span>
+        <h2>EXERCISE & FORM CUE LIBRARY</h2>
+        <p>Filter by target muscle and available equipment. Every lift includes setup cues and the exact ego-lifting mistake to avoid.</p>
+      </div>
+
+      <div class="filter-bar">
+        <div class="pill-group" id="muscleGroup">
+          <button class="pill active" data-muscle="all">All Muscles</button>
+          <button class="pill" data-muscle="Chest">Chest</button>
+          <button class="pill" data-muscle="Back">Back</button>
+          <button class="pill" data-muscle="Legs">Legs</button>
+          <button class="pill" data-muscle="Shoulders">Shoulders</button>
+          <button class="pill" data-muscle="Arms">Arms</button>
+          <button class="pill" data-muscle="Core">Core</button>
+        </div>
+
+        <div class="pill-group" id="equipGroup">
+          <button class="pill active" data-equip="all">All Equipment</button>
+          <button class="pill" data-equip="Gym">Full Gym</button>
+          <button class="pill" data-equip="Dumbbell">Dumbbell Only</button>
+          <button class="pill" data-equip="Bodyweight">Bodyweight</button>
+        </div>
+      </div>
+
+      <div class="exercise-grid" id="exerciseContainer"></div>
+    </div>
+  </section>
+
+  <!-- 4. MEMBERSHIP PLANS -->
+  <section id="membership">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">04 // Training Access</span>
+        <h2>STRAIGHTFORWARD MEMBERSHIP</h2>
+        <p>No hidden maintenance fees or pushy sales calls. Pick a plan or book a free 1-day workout session first.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-card">
+          <h3>Monthly Starter</h3>
+          <p class="price-desc">Flexible access with zero long-term lock-in.</p>
+          <div class="price">₹1,799 <span>/ month</span></div>
+          <ul class="features">
+            <li>Full Free-Weights & Cardio Floor Access</li>
+            <li>Initial Body Composition & BMI Assessment</li>
+            <li>Locker Room & Shower Access</li>
+            <li>Open 5:30 AM – 10:30 PM Daily</li>
+          </ul>
+          <button class="btn btn-outline btn-full open-modal" data-plan="Monthly Starter (₹1,799/mo)">Book Free Trial</button>
+        </div>
+
+        <div class="price-card featured">
+          <span class="popular-tag">Most Popular</span>
+          <h3>Quarterly Transformation</h3>
+          <p class="price-desc">12 weeks of structured progression & nutrition check-ins.</p>
+          <div class="price">₹4,499 <span>/ 3 months</span></div>
+          <ul class="features">
+            <li>Everything in Monthly Starter</li>
+            <li>Custom Indian Macro & Diet Calibration</li>
+            <li>2 Personal Form-Check Sessions / Month</li>
+            <li>Bi-Weekly Weight & Strength Audit</li>
+          </ul>
+          <button class="btn btn-primary btn-full open-modal" data-plan="Quarterly Transformation (₹4,499/3 mo)">Claim Free Trial</button>
+        </div>
+
+        <div class="price-card">
+          <h3>Annual Athlete</h3>
+          <p class="price-desc">Built for lifters committed year-round.</p>
+          <div class="price">₹12,999 <span>/ year</span></div>
+          <ul class="features">
+            <li>Unlimited Gym & Conditioning Access</li>
+            <li>Monthly Diet & Supplement Stack Review</li>
+            <li>30 Days Membership Freeze Option</li>
+            <li>Free Guest Pass Every Sunday</li>
+          </ul>
+          <button class="btn btn-outline btn-full open-modal" data-plan="Annual Athlete (₹12,999/yr)">Book Free Trial</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container footer-wrap">
+      <div>
+        <a href="#" class="logo">BRIGHT<span>BEAST</span>FIT</a>
+        <p>Sector 61, Noida • Open Daily 5:30 AM – 10:30 PM</p>
+      </div>
+      <p>© 2026 BRIGHTBEASTFIT Performance Club. Built for real lifters.</p>
+    </div>
+  </footer>
+
+  <!-- TRIAL MODAL -->
+  <div class="modal-backdrop" id="trialModal">
+    <div class="modal">
+      <button class="modal-close" id="closeModal" aria-label="Close Modal">&times;</button>
+      <h3>BOOK FREE TRIAL SESSION</h3>
+      <p id="selectedPlanText">Selected: Quarterly Transformation</p>
+      <form id="trialForm">
+        <div class="form-group">
+          <label for="userName">Full Name</label>
+          <input type="text" id="userName" placeholder="e.g. Ujjwal Yadav" required />
+        </div>
+        <div class="form-group">
+          <label for="userPhone">WhatsApp / Phone Number</label>
+          <input type="tel" id="userPhone" placeholder="e.g. 9876543210" pattern="[0-9]{10}" required />
+        </div>
+        <div class="form-group">
+          <label for="slotTime">Preferred Workout Slot</label>
+          <select id="slotTime">
+            <option>Morning (5:30 AM – 9:00 AM)</option>
+            <option>Afternoon (12:00 PM – 4:00 PM)</option>
+            <option>Evening (5:30 PM – 9:30 PM)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Confirm Free Pass</button>
+        <div class="toast" id="modalToast">✓ Trial booked! Our floor coach will message your WhatsApp pass shortly.</div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
