@@ -25,6 +25,16 @@ async function syncAuthUI() {
   }
 }
 syncAuthUI();
+async function syncAuthUI() {
+  const authBtn = document.getElementById('authNavBtn');
+  if (!authBtn || typeof supabaseClient === 'undefined') return;
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    authBtn.textContent = 'Dashboard';
+    authBtn.href = 'dashboard.html';
+  }
+}
+syncAuthUI();
 
 // 1. BMI & MACRO CALCULATOR LOGIC
 const macroForm = document.getElementById('macroForm');

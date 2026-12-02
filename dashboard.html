@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Member & Coach Dashboard | BRIGHTBEASTFIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .dash-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .dash-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin-bottom: 36px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .stat-card small {
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+    }
+    .stat-card strong {
+      display: block;
+      font-family: 'Oswald', sans-serif;
+      font-size: 2rem;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 42px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .badge-goal {
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(255, 87, 34, 0.16);
+      color: var(--accent);
+    }
+    .empty-state {
+      padding: 28px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .wa-link {
+      color: var(--success);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .wa-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header>
+    <div class="container nav-wrap">
+      <a href="index.html" class="logo">BRIGHT<span>BEAST</span>FIT</a>
+      <nav>
+        <a href="index.html">← Back to Site</a>
+        <a href="index.html#calculator">Log New BMI</a>
+        <button id="logoutBtn" class="btn btn-outline nav-cta">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <section style="border-bottom:none;">
+    <div class="container">
+      <div class="dash-head">
+        <div>
+          <span class="section-kicker">Supabase Live Sync</span>
+          <h1 style="font-size: 2.2rem;">ATHLETE & FLOOR DASHBOARD</h1>
+          <p id="userEmailLabel" style="color: var(--text-muted); font-size: 0.92rem;">Loading session...</p>
+        </div>
+        <a href="index.html#calculator" class="btn btn-primary">+ Log New Check-In</a>
+      </div>
+
+      <!-- SUMMARY CARDS -->
+      <div class="dash-stats">
+        <div class="stat-card">
+          <small>Latest Weight</small>
+          <strong id="latestWeight">-- kg</strong>
+        </div>
+        <div class="stat-card">
+          <small>Current BMI</small>
+          <strong id="latestBmi">--</strong>
+        </div>
+        <div class="stat-card">
+          <small>Active Daily Target</small>
+          <strong id="latestKcal">-- kcal</strong>
+        </div>
+        <div class="stat-card">
+          <small>Total Trial Leads</small>
+          <strong id="totalLeads">0</strong>
+        </div>
+      </div>
+
+      <!-- 1. SAVED FITNESS LOGS -->
+      <div class="section-head" style="margin-bottom: 16px;">
+        <h2 style="font-size: 1.55rem;">MY SAVED BMI & MACRO LOGS</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Weight</th>
+              <th>Height</th>
+              <th>BMI</th>
+              <th>Goal</th>
+              <th>Calories</th>
+              <th>Protein</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody">
+            <tr><td colspan="7" class="empty-state">Fetching your fitness logs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2. TRIAL BOOKINGS (COACH / ADMIN VIEW) -->
+      <div class="section-head" style="margin-bottom: 16px;">
+        <h2 style="font-size: 1.55rem;">FREE TRIAL BOOKINGS</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Booked On</th>
+              <th>Client Name</th>
+              <th>WhatsApp / Phone</th>
+              <th>Preferred Slot</th>
+              <th>Interested Plan</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsTableBody">
+            <tr><td colspan="5" class="empty-state">Fetching trial bookings...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script>
+    async function initDashboard() {
+      // 1. Check active session
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const user = session.user;
+      const displayName = user.user_metadata?.full_name || user.email;
+      document.getElementById('userEmailLabel').textContent = `Signed in as ${displayName} (${user.email})`;
+
+      // 2. Fetch User's Fitness Logs
+      const { data: logs, error: logsErr } = await supabaseClient
+        .from('fitness_logs')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      const logsBody = document.getElementById('logsTableBody');
+      if (logsErr) {
+        logsBody.innerHTML = `<tr><td colspan="7" class="empty-state">Error: ${logsErr.message}</td></tr>`;
+      } else if (!logs || logs.length === 0) {
+        logsBody.innerHTML = `<tr><td colspan="7" class="empty-state">No saved logs yet. Use the BMI Calculator on the home page while logged in to record your first check-in.</td></tr>`;
+      } else {
+        // Populate summary cards with most recent entry
+        const latest = logs[0];
+        document.getElementById('latestWeight').textContent = `${latest.weight_kg} kg`;
+        document.getElementById('latestBmi').textContent = latest.bmi;
+        document.getElementById('latestKcal').textContent = `${Number(latest.target_calories).toLocaleString('en-IN')} kcal`;
+
+        logsBody.innerHTML = logs.map(row => {
+          const dateStr = new Date(row.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+          return `
+            <tr>
+              <td>${dateStr}</td>
+              <td><strong>${row.weight_kg} kg</strong></td>
+              <td>${row.height_cm} cm</td>
+              <td>${row.bmi}</td>
+              <td><span class="badge-goal">${row.goal}</span></td>
+              <td>${Number(row.target_calories).toLocaleString('en-IN')} kcal</td>
+              <td style="color:var(--accent); font-weight:600;">${row.protein_g}g</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 3. Fetch Trial Bookings
+      const { data: bookings, error: bookErr } = await supabaseClient
+        .from('trial_bookings')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      const bookingsBody = document.getElementById('bookingsTableBody');
+      if (bookErr) {
+        bookingsBody.innerHTML = `<tr><td colspan="5" class="empty-state">Error: ${bookErr.message}</td></tr>`;
+      } else if (!bookings || bookings.length === 0) {
+        bookingsBody.innerHTML = `<tr><td colspan="5" class="empty-state">No trial bookings yet.</td></tr>`;
+      } else {
+        document.getElementById('totalLeads').textContent = bookings.length;
+        bookingsBody.innerHTML = bookings.map(b => {
+          const dateStr = new Date(b.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+          const cleanPhone = b.phone.replace(/\D/g, '');
+          return `
+            <tr>
+              <td>${dateStr}</td>
+              <td><strong>${b.full_name}</strong></td>
+              <td><a class="wa-link" href="https://wa.me/91${cleanPhone}" target="_blank" rel="noopener">+91 ${b.phone} ↗</a></td>
+              <td>${b.preferred_slot}</td>
+              <td>${b.selected_plan}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    initDashboard();
+  </script>
+</body>
+</html>
