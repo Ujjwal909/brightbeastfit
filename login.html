@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Member Login | BRIGHTBEASTFIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .auth-box { max-width: 420px; width: 100%; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+    .auth-msg { margin-top: 12px; font-size: 0.86rem; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="card auth-box">
+      <a href="index.html" class="logo" style="display:block; margin-bottom:14px;">BRIGHT<span>BEAST</span>FIT</a>
+      <div class="auth-tabs">
+        <button type="button" class="pill active" id="tabLogin">Login</button>
+        <button type="button" class="pill" id="tabSignup">Create Account</button>
+      </div>
+
+      <form id="authForm">
+        <div class="form-group" id="nameGroup" style="display:none;">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" placeholder="Ujjwal Yadav" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Password (min 6 chars)</label>
+          <input type="password" id="password" minlength="6" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="authSubmitBtn">Sign In</button>
+        <p class="auth-msg" id="authMsg"></p>
+      </form>
+      <p style="margin-top:16px; font-size:0.84rem;"><a href="index.html" style="color:var(--text-muted);">← Back to Home</a></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script>
+    let isSignup = false;
+    const tabLogin = document.getElementById('tabLogin');
+    const tabSignup = document.getElementById('tabSignup');
+    const nameGroup = document.getElementById('nameGroup');
+    const submitBtn = document.getElementById('authSubmitBtn');
+    const authMsg = document.getElementById('authMsg');
+
+    tabLogin.onclick = () => {
+      isSignup = false;
+      tabLogin.classList.add('active');
+      tabSignup.classList.remove('active');
+      nameGroup.style.display = 'none';
+      submitBtn.textContent = 'Sign In';
+      authMsg.textContent = '';
+    };
+
+    tabSignup.onclick = () => {
+      isSignup = true;
+      tabSignup.classList.add('active');
+      tabLogin.classList.remove('active');
+      nameGroup.style.display = 'block';
+      submitBtn.textContent = 'Create Account';
+      authMsg.textContent = '';
+    };
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const fullName = document.getElementById('fullName').value.trim();
+      authMsg.textContent = 'Processing...';
+
+      if (isSignup) {
+        const { error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName } }
+        });
+        if (error) { authMsg.textContent = error.message; return; }
+        window.location.href = 'index.html';
+      } else {
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) { authMsg.textContent = error.message; return; }
+        window.location.href = 'index.html';
+      }
+    });
+  </script>
+</body>
+</html>

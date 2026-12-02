@@ -10,6 +10,22 @@ document.querySelectorAll('nav a').forEach(link => {
   link.addEventListener('click', () => mainNav.classList.remove('open'));
 });
 
+async function syncAuthUI() {
+  const authBtn = document.getElementById('authNavBtn');
+  if (!authBtn || typeof supabaseClient === 'undefined') return;
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    authBtn.textContent = 'Logout';
+    authBtn.href = '#';
+    authBtn.onclick = async (e) => {
+      e.preventDefault();
+      await supabaseClient.auth.signOut();
+      window.location.reload();
+    };
+  }
+}
+syncAuthUI();
+
 // 1. BMI & MACRO CALCULATOR LOGIC
 const macroForm = document.getElementById('macroForm');
 
@@ -83,9 +99,25 @@ function calculateMetrics(saveToStorage = true) {
   document.getElementById('fatVal').textContent = `${fatGrams}g`;
   document.getElementById('goalAdvice').textContent = adviceText;
 
+
   if (saveToStorage) {
     localStorage.setItem('brightbeast_stats', JSON.stringify({ gender, age, height, weight, activity, goal }));
   }
+  if (saveToStorage && typeof supabaseClient !== 'undefined') {
+  supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
+    if (session) {
+      await supabaseClient.from('fitness_logs').insert({
+        user_id: session.user.id,
+        weight_kg: weight,
+        height_cm: height,
+        bmi: parseFloat(bmi),
+        goal: goal,
+        target_calories: targetKcal,
+        protein_g: proteinGrams
+      });
+    }
+  });
+}
 }
 
 macroForm.addEventListener('submit', (e) => {
@@ -320,8 +352,23 @@ modal.addEventListener('click', (e) => {
   if (e.target === modal) modal.classList.remove('open');
 });
 
-trialForm.addEventListener('submit', (e) => {
+trialForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  const payload = {
+    full_name: document.getElementById('userName').value.trim(),
+    phone: document.getElementById('userPhone').value.trim(),
+    preferred_slot: document.getElementById('slotTime').value,
+    selected_plan: selectedPlanText.textContent.replace('Selected: ', '')
+  };
+
+  if (typeof supabaseClient !== 'undefined') {
+    const { error } = await supabaseClient.from('trial_bookings').insert(payload);
+    if (error) {
+      alert('Booking error: ' + error.message);
+      return;
+    }
+  }
+
   modalToast.style.display = 'block';
   setTimeout(() => {
     modal.classList.remove('open');
