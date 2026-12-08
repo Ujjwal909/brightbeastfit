@@ -90,6 +90,17 @@
     .wa-link:hover {
       text-decoration: underline;
     }
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .del-btn:hover {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -100,7 +111,7 @@
       <a href="index.html" class="logo">BRIGHT<span>BEAST</span>FIT</a>
       <nav>
         <a href="index.html">← Back to Site</a>
-        <a href="index.html#calculator">Log New BMI</a>
+        <a href="profiles.html" id="activeProfileNav" style="color:var(--accent); font-weight:700;">Switch Profile</a>
         <button id="logoutBtn" class="btn btn-outline nav-cta">Logout</button>
       </nav>
     </div>
@@ -132,14 +143,14 @@
           <strong id="latestKcal">-- kcal</strong>
         </div>
         <div class="stat-card">
-          <small>Total Trial Leads</small>
-          <strong id="totalLeads">0</strong>
+          <small id="fourthCardLabel">Total Check-Ins</small>
+          <strong id="fourthCardVal">0</strong>
         </div>
       </div>
 
-      <!-- 1. SAVED FITNESS LOGS -->
+      <!-- 1. SAVED FITNESS LOGS (FILTERED BY ACTIVE PROFILE) -->
       <div class="section-head" style="margin-bottom: 16px;">
-        <h2 style="font-size: 1.55rem;">MY SAVED BMI & MACRO LOGS</h2>
+        <h2 style="font-size: 1.55rem;" id="logsHeading">MY SAVED BMI & MACRO LOGS</h2>
       </div>
       <div class="table-wrap">
         <table>
@@ -152,139 +163,149 @@
               <th>Goal</th>
               <th>Calories</th>
               <th>Protein</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody id="logsTableBody">
-            <tr><td colspan="7" class="empty-state">Fetching your fitness logs...</td></tr>
+            <tr><td colspan="8" class="empty-state">Fetching your fitness logs...</td></tr>
           </tbody>
         </table>
       </div>
 
-      <!-- 2. TRIAL BOOKINGS (COACH / ADMIN VIEW ONLY) -->
-<div id="coachLeadsSection" style="display:none;">
-  <div class="section-head" style="margin-bottom: 16px;">
-    <h2 style="font-size: 1.55rem;">FREE TRIAL BOOKINGS (ADMIN)</h2>
-  </div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Booked On</th>
-          <th>Client Name</th>
-          <th>WhatsApp / Phone</th>
-          <th>Preferred Slot</th>
-          <th>Interested Plan</th>
-        </tr>
-      </thead>
-      <tbody id="bookingsTableBody">
-        <tr><td colspan="5" class="empty-state">Fetching trial bookings...</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
+      <!-- 2. TRIAL BOOKINGS (ADMIN ONLY) -->
+      <div id="coachLeadsSection" style="display:none;">
+        <div class="section-head" style="margin-bottom: 16px;">
+          <h2 style="font-size: 1.55rem;">FREE TRIAL BOOKINGS (COACH ADMIN)</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Booked On</th>
+                <th>Client Name</th>
+                <th>WhatsApp / Phone</th>
+                <th>Preferred Slot</th>
+                <th>Interested Plan</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsTableBody">
+              <tr><td colspan="5" class="empty-state">Fetching trial bookings...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
- <script>
-  const ADMIN_EMAIL = 'YOUR_ADMIN_EMAIL@gmail.com';
+  <script>
+    const ADMIN_EMAIL = 'kunalsirohi011@gmail.com';
 
-  async function deleteLog(id) {
-    const { error } = await supabaseClient.from('fitness_logs').delete().eq('id', id);
-    if (error) { alert('Delete failed: ' + error.message); return; }
-    initDashboard();
-  }
-
-  async function initDashboard() {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (!session) {
-      window.location.href = 'login.html';
-      return;
+    async function deleteLog(id) {
+      const { error } = await supabaseClient.from('fitness_logs').delete().eq('id', id);
+      if (error) { alert('Delete failed: ' + error.message); return; }
+      initDashboard();
     }
 
-    const user = session.user;
-    const isAdmin = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-    const displayName = user.user_metadata?.full_name || user.email;
-    document.getElementById('userEmailLabel').textContent = `Signed in as ${displayName} (${user.email})`;
+    async function initDashboard() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = 'login.html';
+        return;
+      }
 
-    // Fetch User's Fitness Logs
-    const { data: logs, error: logsErr } = await supabaseClient
-      .from('fitness_logs')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
+      const activeProf = JSON.parse(localStorage.getItem('bbf_active_profile') || 'null');
+      if (!activeProf) {
+        window.location.href = 'profiles.html';
+        return;
+      }
 
-    const logsBody = document.getElementById('logsTableBody');
-    if (logsErr) {
-      logsBody.innerHTML = `<tr><td colspan="8" class="empty-state">Error: ${logsErr.message}</td></tr>`;
-    } else if (!logs || logs.length === 0) {
-      logsBody.innerHTML = `<tr><td colspan="8" class="empty-state">No saved logs yet. Use the BMI Calculator on the home page while logged in to record your first check-in.</td></tr>`;
-    } else {
-      const latest = logs[0];
-      document.getElementById('latestWeight').textContent = `${latest.weight_kg} kg`;
-      document.getElementById('latestBmi').textContent = latest.bmi;
-      document.getElementById('latestKcal').textContent = `${Number(latest.target_calories).toLocaleString('en-IN')} kcal`;
+      const user = session.user;
+      const isAdmin = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-      logsBody.innerHTML = logs.map(row => {
-        const dateStr = new Date(row.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-        return `
-          <tr>
-            <td>${dateStr}</td>
-            <td><strong>${row.weight_kg} kg</strong></td>
-            <td>${row.height_cm} cm</td>
-            <td>${row.bmi}</td>
-            <td><span class="badge-goal">${row.goal}</span></td>
-            <td>${Number(row.target_calories).toLocaleString('en-IN')} kcal</td>
-            <td style="color:var(--accent); font-weight:600;">${row.protein_g}g</td>
-            <td><button onclick="deleteLog('${row.id}')" style="background:none; border:none; color:var(--danger); cursor:pointer; font-weight:600;">Delete</button></td>
-          </tr>
-        `;
-      }).join('');
-    }
+      document.getElementById('activeProfileNav').textContent = `${activeProf.avatar_badge} ${activeProf.profile_name} (Switch)`;
+      document.getElementById('userEmailLabel').textContent = `Active Profile: ${activeProf.profile_name} (${activeProf.fitness_goal} • ${activeProf.diet_pref}) | Account: ${user.email}`;
+      document.getElementById('logsHeading').textContent = `${activeProf.profile_name.toUpperCase()} — SAVED BMI & MACRO LOGS`;
 
-    // Show & Fetch Trial Bookings ONLY for Admin
-    if (isAdmin) {
-      document.getElementById('coachLeadsSection').style.display = 'block';
-      const { data: bookings, error: bookErr } = await supabaseClient
-        .from('trial_bookings')
+      // Fetch Fitness Logs for this specific profile
+      const { data: logs, error: logsErr } = await supabaseClient
+        .from('fitness_logs')
         .select('*')
+        .eq('user_id', user.id)
+        .eq('profile_name', activeProf.profile_name)
         .order('created_at', { ascending: false });
 
-      const bookingsBody = document.getElementById('bookingsTableBody');
-      if (bookErr) {
-        bookingsBody.innerHTML = `<tr><td colspan="5" class="empty-state">Error: ${bookErr.message}</td></tr>`;
-      } else if (!bookings || bookings.length === 0) {
-        bookingsBody.innerHTML = `<tr><td colspan="5" class="empty-state">No trial bookings yet.</td></tr>`;
+      const logsBody = document.getElementById('logsTableBody');
+      if (logsErr) {
+        logsBody.innerHTML = `<tr><td colspan="8" class="empty-state">Error: ${logsErr.message}</td></tr>`;
+      } else if (!logs || logs.length === 0) {
+        logsBody.innerHTML = `<tr><td colspan="8" class="empty-state">No saved logs for ${activeProf.profile_name} yet. Click "+ Log New Check-In" to add your first entry.</td></tr>`;
       } else {
-        document.getElementById('totalLeads').textContent = bookings.length;
-        bookingsBody.innerHTML = bookings.map(b => {
-          const dateStr = new Date(b.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-          const cleanPhone = b.phone.replace(/\D/g, '');
+        const latest = logs[0];
+        document.getElementById('latestWeight').textContent = `${latest.weight_kg} kg`;
+        document.getElementById('latestBmi').textContent = latest.bmi;
+        document.getElementById('latestKcal').textContent = `${Number(latest.target_calories).toLocaleString('en-IN')} kcal`;
+        document.getElementById('fourthCardVal').textContent = logs.length;
+
+        logsBody.innerHTML = logs.map(row => {
+          const dateStr = new Date(row.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
           return `
             <tr>
               <td>${dateStr}</td>
-              <td><strong>${b.full_name}</strong></td>
-              <td><a class="wa-link" href="https://wa.me/91${cleanPhone}" target="_blank" rel="noopener">+91 ${b.phone} ↗</a></td>
-              <td>${b.preferred_slot}</td>
-              <td>${b.selected_plan}</td>
+              <td><strong>${row.weight_kg} kg</strong></td>
+              <td>${row.height_cm} cm</td>
+              <td>${row.bmi}</td>
+              <td><span class="badge-goal">${row.goal}</span></td>
+              <td>${Number(row.target_calories).toLocaleString('en-IN')} kcal</td>
+              <td style="color:var(--accent); font-weight:600;">${row.protein_g}g</td>
+              <td><button class="del-btn" onclick="deleteLog('${row.id}')">Delete</button></td>
             </tr>
           `;
         }).join('');
       }
-    } else {
-      // Hide Total Trial Leads card for regular members and show Total Check-Ins instead
-      const leadsCard = document.getElementById('totalLeads').parentElement;
-      leadsCard.querySelector('small').textContent = 'Total Check-Ins';
-      document.getElementById('totalLeads').textContent = logs ? logs.length : 0;
+
+      // Show & Fetch Trial Bookings ONLY for Admin
+      if (isAdmin) {
+        document.getElementById('coachLeadsSection').style.display = 'block';
+        document.getElementById('fourthCardLabel').textContent = 'Total Trial Leads';
+
+        const { data: bookings, error: bookErr } = await supabaseClient
+          .from('trial_bookings')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        const bookingsBody = document.getElementById('bookingsTableBody');
+        if (bookErr) {
+          bookingsBody.innerHTML = `<tr><td colspan="5" class="empty-state">Error: ${bookErr.message}</td></tr>`;
+        } else if (!bookings || bookings.length === 0) {
+          bookingsBody.innerHTML = `<tr><td colspan="5" class="empty-state">No trial bookings yet.</td></tr>`;
+        } else {
+          document.getElementById('fourthCardVal').textContent = bookings.length;
+          bookingsBody.innerHTML = bookings.map(b => {
+            const dateStr = new Date(b.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            const cleanPhone = b.phone.replace(/\D/g, '');
+            return `
+              <tr>
+                <td>${dateStr}</td>
+                <td><strong>${b.full_name}</strong></td>
+                <td><a class="wa-link" href="https://wa.me/91${cleanPhone}" target="_blank" rel="noopener">+91 ${b.phone} ↗</a></td>
+                <td>${b.preferred_slot}</td>
+                <td>${b.selected_plan}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
     }
-  }
 
-  document.getElementById('logoutBtn').addEventListener('click', async () => {
-    await supabaseClient.auth.signOut();
-    window.location.href = 'index.html';
-  });
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      localStorage.removeItem('bbf_active_profile');
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    });
 
-  initDashboard();
-</script>
+    initDashboard();
+  </script>
 </body>
 </html>

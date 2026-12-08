@@ -97,14 +97,15 @@ function calculateMetrics(saveToStorage = true) {
   document.getElementById('goalAdvice').textContent = adviceText;
 
 
-  if (saveToStorage) {
-    localStorage.setItem('brightbeast_stats', JSON.stringify({ gender, age, height, weight, activity, goal }));
-  }
-  if (saveToStorage && typeof supabaseClient !== 'undefined') {
+ if (saveToStorage && typeof supabaseClient !== 'undefined') {
   supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
     if (session) {
+      const activeProf = JSON.parse(localStorage.getItem('bbf_active_profile') || 'null');
+      const profName = activeProf ? activeProf.profile_name : 'Default Athlete';
+
       await supabaseClient.from('fitness_logs').insert({
         user_id: session.user.id,
+        profile_name: profName,
         weight_kg: weight,
         height_cm: height,
         bmi: parseFloat(bmi),
@@ -114,7 +115,6 @@ function calculateMetrics(saveToStorage = true) {
       });
     }
   });
-}
 }
 
 macroForm.addEventListener('submit', (e) => {
