@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Who's Training? | BRIGHTBEASTFIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .nf-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      text-align: center;
+    }
+    .nf-title {
+      font-size: clamp(2rem, 4vw, 3rem);
+      margin-bottom: 8px;
+    }
+    .nf-sub {
+      color: var(--text-muted);
+      margin-bottom: 40px;
+      font-size: 0.96rem;
+    }
+    .profiles-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 26px;
+      max-width: 820px;
+      margin-bottom: 36px;
+    }
+    .profile-tile {
+      width: 150px;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    .profile-tile:hover {
+      transform: translateY(-6px);
+    }
+    .avatar-box {
+      width: 150px;
+      height: 150px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.4rem;
+      border: 3px solid transparent;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.2s;
+      margin-bottom: 12px;
+    }
+    .profile-tile:hover .avatar-box {
+      border-color: #fff;
+    }
+    .profile-tile strong {
+      display: block;
+      font-size: 1.05rem;
+      color: var(--text-primary);
+    }
+    .profile-tile span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .add-box {
+      background: var(--bg-card);
+      border: 2px dashed var(--border);
+      color: var(--text-muted);
+      font-size: 2.8rem;
+    }
+    .profile-tile:hover .add-box {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .avatar-picker {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .av-opt {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--bg-main);
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+    .av-opt.selected {
+      border-color: var(--accent);
+      background: rgba(255, 87, 34, 0.16);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="nf-wrap">
+    <a href="index.html" class="logo" style="margin-bottom: 24px;">BRIGHT<span>BEAST</span>FIT</a>
+    <h1 class="nf-title">WHO'S TRAINING TODAY?</h1>
+    <p class="nf-sub">Select your athlete profile to load your personalized macros, diet & logs.</p>
+
+    <div class="profiles-row" id="profilesContainer">
+      <p style="color: var(--text-muted);">Loading profiles...</p>
+    </div>
+
+    <div style="display:flex; gap:14px;">
+      <button class="btn btn-outline" id="logoutBtn">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- CREATE PROFILE MODAL -->
+  <div class="modal-backdrop" id="createProfileModal">
+    <div class="modal" style="text-align:left;">
+      <button class="modal-close" id="closeProfModal">&times;</button>
+      <h3>CREATE ATHLETE PROFILE</h3>
+      <p>Set up a custom training profile under your account.</p>
+
+      <form id="newProfileForm">
+        <div class="form-group">
+          <label>Choose Avatar</label>
+          <div class="avatar-picker" id="avatarPicker">
+            <button type="button" class="av-opt selected" data-icon="🏋️" data-color="#ff5722">🏋️</button>
+            <button type="button" class="av-opt" data-icon="🔥" data-color="#e11d48">🔥</button>
+            <button type="button" class="av-opt" data-icon="🏊" data-color="#0284c7">🏊</button>
+            <button type="button" class="av-opt" data-icon="🥗" data-color="#16a34a">🥗</button>
+            <button type="button" class="av-opt" data-icon="⚡" data-color="#d97706">⚡</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="profName">Profile Name</label>
+          <input type="text" id="profName" placeholder="e.g. Ujjwal (Bulking)" required />
+        </div>
+
+        <div class="form-group">
+          <label for="profGoal">Primary Goal</label>
+          <select id="profGoal">
+            <option value="Muscle Gain">Muscle Gain (Bulking)</option>
+            <option value="Fat Loss">Fat Loss (Cutting)</option>
+            <option value="Athletic Conditioning">Athletic Conditioning</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="profDiet">Diet Preference</label>
+          <select id="profDiet">
+            <option value="Pure Veg">Pure Vegetarian</option>
+            <option value="Eggetarian">Eggetarian</option>
+            <option value="Non-Veg">Non-Vegetarian</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">Save Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script>
+    let currentUser = null;
+    let chosenIcon = '🏋️';
+    let chosenColor = '#ff5722';
+
+    const modal = document.getElementById('createProfileModal');
+    document.getElementById('closeProfModal').onclick = () => modal.classList.remove('open');
+
+    document.querySelectorAll('.av-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.av-opt').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        chosenIcon = btn.dataset.icon;
+        chosenColor = btn.dataset.color;
+      });
+    });
+
+    function selectProfile(profile) {
+      localStorage.setItem('bbf_active_profile', JSON.stringify(profile));
+      window.location.href = 'dashboard.html';
+    }
+
+    async function loadProfiles() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = 'login.html';
+        return;
+      }
+      currentUser = session.user;
+
+      let { data: profiles, error } = await supabaseClient
+        .from('member_profiles')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: true });
+
+      // First-time login: automatically create a default profile from signup name
+      if (!error && (!profiles || profiles.length === 0)) {
+        const defaultName = currentUser.user_metadata?.full_name || currentUser.email.split('@')[0];
+        const { data: created } = await supabaseClient
+          .from('member_profiles')
+          .insert({
+            user_id: currentUser.id,
+            profile_name: defaultName,
+            avatar_badge: '🏋️',
+            avatar_color: '#ff5722',
+            fitness_goal: 'Muscle Gain',
+            diet_pref: 'Pure Veg'
+          })
+          .select();
+        profiles = created || [];
+      }
+
+      const container = document.getElementById('profilesContainer');
+      let html = (profiles || []).map(p => `
+        <div class="profile-tile" onclick='selectProfile(${JSON.stringify(p)})'>
+          <div class="avatar-box" style="background: ${p.avatar_color};">${p.avatar_badge}</div>
+          <strong>${p.profile_name}</strong>
+          <span>${p.fitness_goal} • ${p.diet_pref}</span>
+        </div>
+      `).join('');
+
+      // Allow up to 4 Netflix-style profiles per account
+      if (!profiles || profiles.length < 4) {
+        html += `
+          <div class="profile-tile" id="openAddProfile">
+            <div class="avatar-box add-box">+</div>
+            <strong>Add Profile</strong>
+            <span>Up to 4 profiles</span>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      const addBtn = document.getElementById('openAddProfile');
+      if (addBtn) addBtn.onclick = () => modal.classList.add('open');
+    }
+
+    document.getElementById('newProfileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        user_id: currentUser.id,
+        profile_name: document.getElementById('profName').value.trim(),
+        avatar_badge: chosenIcon,
+        avatar_color: chosenColor,
+        fitness_goal: document.getElementById('profGoal').value,
+        diet_pref: document.getElementById('profDiet').value
+      };
+
+      const { error } = await supabaseClient.from('member_profiles').insert(payload);
+      if (error) { alert(error.message); return; }
+      modal.classList.remove('open');
+      document.getElementById('newProfileForm').reset();
+      loadProfiles();
+    });
+
+    document.getElementById('logoutBtn').onclick = async () => {
+      localStorage.removeItem('bbf_active_profile');
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    };
+
+    loadProfiles();
+  </script>
+</body>
+</html>

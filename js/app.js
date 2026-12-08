@@ -10,20 +10,7 @@ document.querySelectorAll('nav a').forEach(link => {
   link.addEventListener('click', () => mainNav.classList.remove('open'));
 });
 
-async function syncAuthUI() {
-  const authBtn = document.getElementById('authNavBtn');
-  if (!authBtn || typeof supabaseClient === 'undefined') return;
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (session) {
-    authBtn.textContent = 'Logout';
-    authBtn.href = '#';
-    authBtn.onclick = async (e) => {
-      e.preventDefault();
-      await supabaseClient.auth.signOut();
-      window.location.reload();
-    };
-  }
-}
+
 syncAuthUI();
 async function syncAuthUI() {
   const authBtn = document.getElementById('authNavBtn');

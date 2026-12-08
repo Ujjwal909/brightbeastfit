@@ -160,80 +160,91 @@
         </table>
       </div>
 
-      <!-- 2. TRIAL BOOKINGS (COACH / ADMIN VIEW) -->
-      <div class="section-head" style="margin-bottom: 16px;">
-        <h2 style="font-size: 1.55rem;">FREE TRIAL BOOKINGS</h2>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Booked On</th>
-              <th>Client Name</th>
-              <th>WhatsApp / Phone</th>
-              <th>Preferred Slot</th>
-              <th>Interested Plan</th>
-            </tr>
-          </thead>
-          <tbody id="bookingsTableBody">
-            <tr><td colspan="5" class="empty-state">Fetching trial bookings...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <!-- 2. TRIAL BOOKINGS (COACH / ADMIN VIEW ONLY) -->
+<div id="coachLeadsSection" style="display:none;">
+  <div class="section-head" style="margin-bottom: 16px;">
+    <h2 style="font-size: 1.55rem;">FREE TRIAL BOOKINGS (ADMIN)</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Booked On</th>
+          <th>Client Name</th>
+          <th>WhatsApp / Phone</th>
+          <th>Preferred Slot</th>
+          <th>Interested Plan</th>
+        </tr>
+      </thead>
+      <tbody id="bookingsTableBody">
+        <tr><td colspan="5" class="empty-state">Fetching trial bookings...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
-  <script>
-    async function initDashboard() {
-      // 1. Check active session
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session) {
-        window.location.href = 'login.html';
-        return;
-      }
+ <script>
+  const ADMIN_EMAIL = 'YOUR_ADMIN_EMAIL@gmail.com';
 
-      const user = session.user;
-      const displayName = user.user_metadata?.full_name || user.email;
-      document.getElementById('userEmailLabel').textContent = `Signed in as ${displayName} (${user.email})`;
+  async function deleteLog(id) {
+    const { error } = await supabaseClient.from('fitness_logs').delete().eq('id', id);
+    if (error) { alert('Delete failed: ' + error.message); return; }
+    initDashboard();
+  }
 
-      // 2. Fetch User's Fitness Logs
-      const { data: logs, error: logsErr } = await supabaseClient
-        .from('fitness_logs')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+  async function initDashboard() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) {
+      window.location.href = 'login.html';
+      return;
+    }
 
-      const logsBody = document.getElementById('logsTableBody');
-      if (logsErr) {
-        logsBody.innerHTML = `<tr><td colspan="7" class="empty-state">Error: ${logsErr.message}</td></tr>`;
-      } else if (!logs || logs.length === 0) {
-        logsBody.innerHTML = `<tr><td colspan="7" class="empty-state">No saved logs yet. Use the BMI Calculator on the home page while logged in to record your first check-in.</td></tr>`;
-      } else {
-        // Populate summary cards with most recent entry
-        const latest = logs[0];
-        document.getElementById('latestWeight').textContent = `${latest.weight_kg} kg`;
-        document.getElementById('latestBmi').textContent = latest.bmi;
-        document.getElementById('latestKcal').textContent = `${Number(latest.target_calories).toLocaleString('en-IN')} kcal`;
+    const user = session.user;
+    const isAdmin = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    const displayName = user.user_metadata?.full_name || user.email;
+    document.getElementById('userEmailLabel').textContent = `Signed in as ${displayName} (${user.email})`;
 
-        logsBody.innerHTML = logs.map(row => {
-          const dateStr = new Date(row.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-          return `
-            <tr>
-              <td>${dateStr}</td>
-              <td><strong>${row.weight_kg} kg</strong></td>
-              <td>${row.height_cm} cm</td>
-              <td>${row.bmi}</td>
-              <td><span class="badge-goal">${row.goal}</span></td>
-              <td>${Number(row.target_calories).toLocaleString('en-IN')} kcal</td>
-              <td style="color:var(--accent); font-weight:600;">${row.protein_g}g</td>
-            </tr>
-          `;
-        }).join('');
-      }
+    // Fetch User's Fitness Logs
+    const { data: logs, error: logsErr } = await supabaseClient
+      .from('fitness_logs')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
 
-      // 3. Fetch Trial Bookings
+    const logsBody = document.getElementById('logsTableBody');
+    if (logsErr) {
+      logsBody.innerHTML = `<tr><td colspan="8" class="empty-state">Error: ${logsErr.message}</td></tr>`;
+    } else if (!logs || logs.length === 0) {
+      logsBody.innerHTML = `<tr><td colspan="8" class="empty-state">No saved logs yet. Use the BMI Calculator on the home page while logged in to record your first check-in.</td></tr>`;
+    } else {
+      const latest = logs[0];
+      document.getElementById('latestWeight').textContent = `${latest.weight_kg} kg`;
+      document.getElementById('latestBmi').textContent = latest.bmi;
+      document.getElementById('latestKcal').textContent = `${Number(latest.target_calories).toLocaleString('en-IN')} kcal`;
+
+      logsBody.innerHTML = logs.map(row => {
+        const dateStr = new Date(row.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        return `
+          <tr>
+            <td>${dateStr}</td>
+            <td><strong>${row.weight_kg} kg</strong></td>
+            <td>${row.height_cm} cm</td>
+            <td>${row.bmi}</td>
+            <td><span class="badge-goal">${row.goal}</span></td>
+            <td>${Number(row.target_calories).toLocaleString('en-IN')} kcal</td>
+            <td style="color:var(--accent); font-weight:600;">${row.protein_g}g</td>
+            <td><button onclick="deleteLog('${row.id}')" style="background:none; border:none; color:var(--danger); cursor:pointer; font-weight:600;">Delete</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Show & Fetch Trial Bookings ONLY for Admin
+    if (isAdmin) {
+      document.getElementById('coachLeadsSection').style.display = 'block';
       const { data: bookings, error: bookErr } = await supabaseClient
         .from('trial_bookings')
         .select('*')
@@ -260,14 +271,20 @@
           `;
         }).join('');
       }
+    } else {
+      // Hide Total Trial Leads card for regular members and show Total Check-Ins instead
+      const leadsCard = document.getElementById('totalLeads').parentElement;
+      leadsCard.querySelector('small').textContent = 'Total Check-Ins';
+      document.getElementById('totalLeads').textContent = logs ? logs.length : 0;
     }
+  }
 
-    document.getElementById('logoutBtn').addEventListener('click', async () => {
-      await supabaseClient.auth.signOut();
-      window.location.href = 'index.html';
-    });
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await supabaseClient.auth.signOut();
+    window.location.href = 'index.html';
+  });
 
-    initDashboard();
-  </script>
+  initDashboard();
+</script>
 </body>
 </html>

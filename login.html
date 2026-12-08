@@ -45,6 +45,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
   <script>
+    // Agar user pehle se login hai toh seedha profiles.html bhej do
+    supabaseClient.auth.getSession().then(({ data: { session } }) => {
+      if (session) window.location.href = 'profiles.html';
+    });
+
     let isSignup = false;
     const tabLogin = document.getElementById('tabLogin');
     const tabSignup = document.getElementById('tabSignup');
@@ -84,11 +89,13 @@
           options: { data: { full_name: fullName } }
         });
         if (error) { authMsg.textContent = error.message; return; }
-        window.location.href = 'index.html';
+        // Signup ke baad Netflix-style profile page par bhejein
+        window.location.href = 'profiles.html';
       } else {
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if (error) { authMsg.textContent = error.message; return; }
-        window.location.href = 'dashboard.html';
+        // Login ke baad bhi Netflix-style profile page par bhejein
+        window.location.href = 'profiles.html';
       }
     });
   </script>
