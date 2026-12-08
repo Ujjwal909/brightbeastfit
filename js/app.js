@@ -1,33 +1,41 @@
+// 0. SUPABASE NAVBAR SYNC (SAFE CHECK)
+async function syncAuthUI() {
+  try {
+    const authBtn = document.getElementById('authNavBtn');
+    if (!authBtn || typeof supabaseClient === 'undefined') return;
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (session) {
+      authBtn.textContent = 'Dashboard';
+      authBtn.href = 'dashboard.html';
+    }
+  } catch (err) {
+    console.warn('Auth UI sync skipped:', err.message);
+  }
+}
+syncAuthUI();
+
 // MOBILE MENU
 const menuToggle = document.getElementById('menuToggle');
 const mainNav = document.getElementById('mainNav');
 
-menuToggle.addEventListener('click', () => {
-  mainNav.classList.toggle('open');
-});
+if (menuToggle && mainNav) {
+  menuToggle.addEventListener('click', () => {
+    mainNav.classList.toggle('open');
+  });
 
-document.querySelectorAll('nav a').forEach(link => {
-  link.addEventListener('click', () => mainNav.classList.remove('open'));
-});
-
-
-syncAuthUI();
-async function syncAuthUI() {
-  const authBtn = document.getElementById('authNavBtn');
-  if (!authBtn || typeof supabaseClient === 'undefined') return;
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (session) {
-    authBtn.textContent = 'Dashboard';
-    authBtn.href = 'dashboard.html';
-  }
+  document.querySelectorAll('nav a').forEach(link => {
+    link.addEventListener('click', () => mainNav.classList.remove('open'));
+  });
 }
-syncAuthUI();
 
 // 1. BMI & MACRO CALCULATOR LOGIC
 const macroForm = document.getElementById('macroForm');
 
 function calculateMetrics(saveToStorage = true) {
-  const gender = document.getElementById('gender').value;
+  const genderEl = document.getElementById('gender');
+  if (!genderEl) return;
+
+  const gender = genderEl.value;
   const age = parseFloat(document.getElementById('age').value);
   const height = parseFloat(document.getElementById('height').value);
   const weight = parseFloat(document.getElementById('weight').value);
@@ -96,43 +104,48 @@ function calculateMetrics(saveToStorage = true) {
   document.getElementById('fatVal').textContent = `${fatGrams}g`;
   document.getElementById('goalAdvice').textContent = adviceText;
 
+  if (saveToStorage) {
+    localStorage.setItem('brightbeast_stats', JSON.stringify({ gender, age, height, weight, activity, goal }));
 
- if (saveToStorage && typeof supabaseClient !== 'undefined') {
-  supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
-    if (session) {
-      const activeProf = JSON.parse(localStorage.getItem('bbf_active_profile') || 'null');
-      const profName = activeProf ? activeProf.profile_name : 'Default Athlete';
+    if (typeof supabaseClient !== 'undefined') {
+      supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
+        if (session) {
+          const activeProf = JSON.parse(localStorage.getItem('bbf_active_profile') || 'null');
+          const profName = activeProf ? activeProf.profile_name : 'Default Athlete';
 
-      await supabaseClient.from('fitness_logs').insert({
-        user_id: session.user.id,
-        profile_name: profName,
-        weight_kg: weight,
-        height_cm: height,
-        bmi: parseFloat(bmi),
-        goal: goal,
-        target_calories: targetKcal,
-        protein_g: proteinGrams
+          await supabaseClient.from('fitness_logs').insert({
+            user_id: session.user.id,
+            profile_name: profName,
+            weight_kg: weight,
+            height_cm: height,
+            bmi: parseFloat(bmi),
+            goal: goal,
+            target_calories: targetKcal,
+            protein_g: proteinGrams
+          });
+        }
       });
     }
+  }
+}
+
+if (macroForm) {
+  macroForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    calculateMetrics(true);
   });
-}
 
-macroForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  calculateMetrics(true);
-});
-
-// Load saved stats on refresh
-const savedStats = JSON.parse(localStorage.getItem('brightbeast_stats') || 'null');
-if (savedStats) {
-  document.getElementById('gender').value = savedStats.gender;
-  document.getElementById('age').value = savedStats.age;
-  document.getElementById('height').value = savedStats.height;
-  document.getElementById('weight').value = savedStats.weight;
-  document.getElementById('activity').value = savedStats.activity;
-  document.getElementById('goal').value = savedStats.goal;
+  const savedStats = JSON.parse(localStorage.getItem('brightbeast_stats') || 'null');
+  if (savedStats) {
+    document.getElementById('gender').value = savedStats.gender;
+    document.getElementById('age').value = savedStats.age;
+    document.getElementById('height').value = savedStats.height;
+    document.getElementById('weight').value = savedStats.weight;
+    document.getElementById('activity').value = savedStats.activity;
+    document.getElementById('goal').value = savedStats.goal;
+  }
+  calculateMetrics(false);
 }
-calculateMetrics(false);
 
 // 2. INDIAN DIET DATA & RENDERER
 const dietDatabase = {
@@ -214,11 +227,13 @@ let currentPref = 'veg';
 let currentDGoal = 'cut';
 
 function renderDiet() {
+  const container = document.getElementById('mealsContainer');
+  if (!container) return;
+
   const plan = dietDatabase[currentPref][currentDGoal];
   document.getElementById('dietTitle').textContent = plan.title;
   document.getElementById('dietTotals').textContent = plan.totals;
 
-  const container = document.getElementById('mealsContainer');
   container.innerHTML = plan.meals.map(m => `
     <div class="meal-card">
       <div>
@@ -278,13 +293,15 @@ let selectedMuscle = 'all';
 let selectedEquip = 'all';
 
 function renderExercises() {
+  const container = document.getElementById('exerciseContainer');
+  if (!container) return;
+
   const filtered = exercises.filter(ex => {
     const matchMuscle = selectedMuscle === 'all' || ex.muscle === selectedMuscle;
     const matchEquip = selectedEquip === 'all' || ex.equip === selectedEquip;
     return matchMuscle && matchEquip;
   });
 
-  const container = document.getElementById('exerciseContainer');
   if (filtered.length === 0) {
     container.innerHTML = `<div class="card" style="grid-column: 1/-1; text-align:center; color:var(--text-muted);">No exercises match this exact filter combination. Try switching equipment to "All Equipment".</div>`;
     return;
@@ -335,39 +352,44 @@ const selectedPlanText = document.getElementById('selectedPlanText');
 const trialForm = document.getElementById('trialForm');
 const modalToast = document.getElementById('modalToast');
 
-document.querySelectorAll('.open-modal').forEach(btn => {
-  btn.addEventListener('click', () => {
-    selectedPlanText.textContent = `Selected: ${btn.dataset.plan}`;
-    modalToast.style.display = 'none';
-    trialForm.reset();
-    modal.classList.add('open');
+if (modal && trialForm) {
+  document.querySelectorAll('.open-modal').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedPlanText.textContent = `Selected: ${btn.dataset.plan}`;
+      modalToast.style.display = 'none';
+      trialForm.reset();
+      modal.classList.add('open');
+    });
   });
-});
 
-closeModalBtn.addEventListener('click', () => modal.classList.remove('open'));
-modal.addEventListener('click', (e) => {
-  if (e.target === modal) modal.classList.remove('open');
-});
-
-trialForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const payload = {
-    full_name: document.getElementById('userName').value.trim(),
-    phone: document.getElementById('userPhone').value.trim(),
-    preferred_slot: document.getElementById('slotTime').value,
-    selected_plan: selectedPlanText.textContent.replace('Selected: ', '')
-  };
-
-  if (typeof supabaseClient !== 'undefined') {
-    const { error } = await supabaseClient.from('trial_bookings').insert(payload);
-    if (error) {
-      alert('Booking error: ' + error.message);
-      return;
-    }
+  if (closeModalBtn) {
+    closeModalBtn.addEventListener('click', () => modal.classList.remove('open'));
   }
 
-  modalToast.style.display = 'block';
-  setTimeout(() => {
-    modal.classList.remove('open');
-  }, 2200);
-});
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.remove('open');
+  });
+
+  trialForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      full_name: document.getElementById('userName').value.trim(),
+      phone: document.getElementById('userPhone').value.trim(),
+      preferred_slot: document.getElementById('slotTime').value,
+      selected_plan: selectedPlanText.textContent.replace('Selected: ', '')
+    };
+
+    if (typeof supabaseClient !== 'undefined') {
+      const { error } = await supabaseClient.from('trial_bookings').insert(payload);
+      if (error) {
+        alert('Booking error: ' + error.message);
+        return;
+      }
+    }
+
+    modalToast.style.display = 'block';
+    setTimeout(() => {
+      modal.classList.remove('open');
+    }, 2200);
+  });
+}
